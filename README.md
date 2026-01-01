@@ -32,7 +32,7 @@ Todo Evolution Phase I is an in-memory Python console application for managing t
 
 2. **Navigate to the project directory:**
    ```bash
-   cd "Phase 1"
+   cd "Hackathon2-Phase1"
    ```
 
 3. **Verify Python version:**

@@ -1,0 +1,451 @@
+# SPECIFICATION
+## Todo Evolution - Phase I
+
+### Document Purpose
+This specification defines WHAT the system must do. It describes user goals, user journeys, functional requirements, and acceptance criteria for Phase I of the Todo Evolution project.
+
+---
+
+## SPECIFICATION AUTHORITY
+
+This specification is derived from and governed by: [speckit.constitution](speckit.constitution)
+
+All requirements in this document:
+- MUST align with the constitution
+- MUST be implementable within Phase I constraints
+- MUST NOT include out-of-scope features
+
+---
+
+## USER GOALS
+
+### Primary Goal
+As a user, I want to manage my tasks using a simple console application so that I can organize my work without complexity or persistence requirements.
+
+### Secondary Goals
+1. Add tasks quickly with minimal input
+2. View all my tasks at a glance
+3. Update task information when requirements change
+4. Remove tasks that are no longer needed
+5. Track completion status of tasks
+
+---
+
+## USER JOURNEYS
+
+### Journey 1: Adding a New Task
+```
+User starts application
+→ User chooses "Add Task" option
+→ User enters task title (required)
+→ User optionally enters task description
+→ System confirms task added with unique ID
+→ User returns to main menu
+```
+
+**Success Criteria:**
+- Task is stored in memory with unique ID
+- Task is immediately available for viewing
+- Title is mandatory, description is optional
+
+---
+
+### Journey 2: Viewing All Tasks
+```
+User starts application
+→ User chooses "View Tasks" option
+→ System displays all tasks with:
+  - Unique ID
+  - Title
+  - Completion status (✓ or ✗)
+→ User returns to main menu
+```
+
+**Success Criteria:**
+- All tasks are visible in a readable format
+- Completion status is clearly indicated
+- Empty list shows appropriate message
+
+---
+
+### Journey 3: Updating a Task
+```
+User starts application
+→ User chooses "Update Task" option
+→ User enters task ID
+→ System validates ID exists
+→ User enters new title (or skips)
+→ User enters new description (or skips)
+→ System confirms update
+→ User returns to main menu
+```
+
+**Success Criteria:**
+- User can update title, description, or both
+- User can skip fields they don't want to change
+- Invalid ID shows clear error message
+- Original values are preserved if user skips
+
+---
+
+### Journey 4: Deleting a Task
+```
+User starts application
+→ User chooses "Delete Task" option
+→ User enters task ID
+→ System validates ID exists
+→ System confirms deletion
+→ Task is removed from memory
+→ User returns to main menu
+```
+
+**Success Criteria:**
+- Task is completely removed from memory
+- Invalid ID shows clear error message
+- Deletion is immediate and irreversible
+
+---
+
+### Journey 5: Toggling Task Completion
+```
+User starts application
+→ User chooses "Toggle Completion" option
+→ User enters task ID
+→ System validates ID exists
+→ System toggles completion status
+→ System confirms new status
+→ User returns to main menu
+```
+
+**Success Criteria:**
+- Complete → Incomplete (and vice versa)
+- Status change is immediate
+- Invalid ID shows clear error message
+
+---
+
+### Journey 6: Exiting the Application
+```
+User chooses "Exit" option
+→ System displays goodbye message
+→ Application terminates
+→ All data is lost (in-memory only)
+```
+
+**Success Criteria:**
+- Clean exit without errors
+- User is informed that data will be lost
+
+---
+
+## FUNCTIONAL REQUIREMENTS
+
+### FR-1: Task Data Model
+**Requirement:** Each task MUST have the following properties:
+
+| Property | Type | Required | Default | Description |
+|----------|------|----------|---------|-------------|
+| id | Integer | Yes | Auto-increment | Unique identifier |
+| title | String | Yes | None | Task title |
+| description | String | No | Empty string | Task description |
+| completed | Boolean | Yes | False | Completion status |
+
+**Constraints:**
+- ID must be unique and auto-incrementing
+- ID starts at 1
+- Title cannot be empty string
+- Title maximum length: 200 characters
+- Description maximum length: 1000 characters
+
+---
+
+### FR-2: Add Task Function
+**Requirement:** System MUST allow users to add a new task.
+
+**Input:**
+- Title (required, non-empty, max 200 chars)
+- Description (optional, max 1000 chars)
+
+**Processing:**
+- Assign next available ID
+- Set completed to False
+- Store in memory
+
+**Output:**
+- Confirmation message with assigned ID
+- Display task details
+
+**Error Handling:**
+- Empty title → Show error, retry input
+- Title too long → Show error, retry input
+- Description too long → Show error, retry input
+
+---
+
+### FR-3: View All Tasks Function
+**Requirement:** System MUST display all tasks in memory.
+
+**Input:** None
+
+**Processing:**
+- Retrieve all tasks from memory
+- Format for console display
+
+**Output:**
+- If tasks exist: Display formatted list showing:
+  - Task ID
+  - Title
+  - Completion status (✓ for complete, ✗ for incomplete)
+- If no tasks exist: Display "No tasks found"
+
+**Format Example:**
+```
+=== All Tasks ===
+[1] ✗ Buy groceries
+[2] ✓ Complete project
+[3] ✗ Call dentist
+```
+
+---
+
+### FR-4: Update Task Function
+**Requirement:** System MUST allow users to update task title and/or description.
+
+**Input:**
+- Task ID (required)
+- New title (optional - if provided, must be non-empty)
+- New description (optional)
+
+**Processing:**
+- Validate task ID exists
+- Update only provided fields
+- Preserve unchanged fields
+
+**Output:**
+- Confirmation message
+- Display updated task details
+
+**Error Handling:**
+- Invalid ID → Show error, return to menu
+- Empty title when updating → Show error, retry input
+- Title too long → Show error, retry input
+- Description too long → Show error, retry input
+
+---
+
+### FR-5: Delete Task Function
+**Requirement:** System MUST allow users to delete a task by ID.
+
+**Input:**
+- Task ID (required)
+
+**Processing:**
+- Validate task ID exists
+- Remove task from memory
+
+**Output:**
+- Confirmation message with deleted task title
+
+**Error Handling:**
+- Invalid ID → Show error, return to menu
+
+---
+
+### FR-6: Toggle Task Completion Function
+**Requirement:** System MUST allow users to toggle task completion status.
+
+**Input:**
+- Task ID (required)
+
+**Processing:**
+- Validate task ID exists
+- Toggle completed: False → True OR True → False
+
+**Output:**
+- Confirmation message showing new status
+
+**Error Handling:**
+- Invalid ID → Show error, return to menu
+
+---
+
+### FR-7: Main Menu / Command Loop
+**Requirement:** System MUST provide a console-based menu for user interaction.
+
+**Menu Options:**
+1. Add Task
+2. View All Tasks
+3. Update Task
+4. Delete Task
+5. Toggle Task Completion
+6. Exit
+
+**Behavior:**
+- Display menu after each operation completes
+- Accept numeric input (1-6)
+- Execute corresponding function
+- Loop until user chooses Exit
+
+**Error Handling:**
+- Invalid menu choice → Show error, redisplay menu
+- Non-numeric input → Show error, redisplay menu
+
+---
+
+### FR-8: Application Lifecycle
+**Requirement:** System MUST handle startup and shutdown properly.
+
+**Startup:**
+- Display welcome message
+- Initialize empty task storage
+- Display main menu
+
+**Shutdown:**
+- Display goodbye message
+- Inform user that data will be lost
+- Exit cleanly
+
+---
+
+## ACCEPTANCE CRITERIA
+
+### AC-1: Task Creation
+- [ ] User can add a task with title only
+- [ ] User can add a task with title and description
+- [ ] System assigns unique incremental ID
+- [ ] System prevents empty title
+- [ ] System enforces title length limit (200 chars)
+- [ ] System enforces description length limit (1000 chars)
+- [ ] New tasks default to incomplete status
+
+### AC-2: Task Viewing
+- [ ] User can view all tasks
+- [ ] Display shows task ID, title, and completion status
+- [ ] Completed tasks show ✓ symbol
+- [ ] Incomplete tasks show ✗ symbol
+- [ ] Empty task list shows appropriate message
+- [ ] Display is readable and well-formatted
+
+### AC-3: Task Updating
+- [ ] User can update task title by ID
+- [ ] User can update task description by ID
+- [ ] User can update both title and description
+- [ ] User can skip fields to leave unchanged
+- [ ] System prevents empty title on update
+- [ ] System validates ID exists
+- [ ] System shows clear error for invalid ID
+
+### AC-4: Task Deletion
+- [ ] User can delete task by ID
+- [ ] System validates ID exists
+- [ ] Task is completely removed from memory
+- [ ] System shows clear error for invalid ID
+- [ ] Deleted task cannot be retrieved
+
+### AC-5: Completion Toggle
+- [ ] User can toggle task from incomplete to complete
+- [ ] User can toggle task from complete to incomplete
+- [ ] System validates ID exists
+- [ ] System shows new status after toggle
+- [ ] System shows clear error for invalid ID
+
+### AC-6: Menu Navigation
+- [ ] Main menu displays all options clearly
+- [ ] User can select option by number (1-6)
+- [ ] Menu redisplays after each operation
+- [ ] Invalid input shows error and redisplays menu
+- [ ] Exit option terminates application cleanly
+
+### AC-7: Error Handling
+- [ ] All invalid inputs are handled gracefully
+- [ ] Error messages are clear and actionable
+- [ ] Application never crashes from user input
+- [ ] User can recover from all error states
+
+### AC-8: Data Persistence (In-Memory Only)
+- [ ] Tasks persist during application runtime
+- [ ] All data is lost when application exits
+- [ ] No files are created
+- [ ] No database connections are made
+
+---
+
+## NON-FUNCTIONAL REQUIREMENTS
+
+### NFR-1: Usability
+- Menu options must be self-explanatory
+- Error messages must be clear and helpful
+- User should never be confused about current state
+
+### NFR-2: Performance
+- All operations must complete instantly (< 100ms)
+- Application startup must be instant
+
+### NFR-3: Reliability
+- Application must not crash from user input
+- All error states must be recoverable
+
+### NFR-4: Maintainability
+- Code must be readable and well-organized
+- Each component must have clear responsibility
+- Future developers must easily understand the code
+
+---
+
+## CONSTRAINTS REAFFIRMED
+
+From [speckit.constitution](speckit.constitution):
+
+**MUST HAVE:**
+- ✅ Python 3.13+
+- ✅ Console interface only
+- ✅ In-memory storage only
+- ✅ Single user
+- ✅ Simple CRUD operations
+
+**MUST NOT HAVE:**
+- ❌ Persistence (files, databases)
+- ❌ Web interface
+- ❌ API endpoints
+- ❌ Multi-user features
+- ❌ AI/chatbot features
+- ❌ Advanced features (priorities, categories, due dates, reminders)
+
+---
+
+## OUT OF SCOPE FOR PHASE I
+
+The following are **EXPLICITLY NOT REQUIRED**:
+- Task priorities
+- Task categories or tags
+- Due dates or deadlines
+- Recurring tasks
+- Task search or filtering
+- Task sorting (beyond display order)
+- Data export/import
+- Configuration files
+- Logging
+- Analytics
+- Undo/redo functionality
+- Task history or audit trail
+
+---
+
+## VALIDATION CHECKLIST
+
+Before proceeding to PLAN phase, verify:
+- [ ] All requirements derive from user goals
+- [ ] All requirements are testable
+- [ ] All requirements fit within constitution constraints
+- [ ] No out-of-scope features are specified
+- [ ] All acceptance criteria are measurable
+- [ ] All user journeys are complete
+- [ ] All error cases are defined
+
+---
+
+**Version**: 1.0
+**Phase**: I
+**Status**: ACTIVE
+**Derived From**: [speckit.constitution](speckit.constitution)
+**Last Updated**: 2026-01-01

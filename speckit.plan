@@ -1,0 +1,839 @@
+# TECHNICAL PLAN
+## Todo Evolution - Phase I
+
+### Document Purpose
+This plan defines HOW the system will be implemented. It describes the technical architecture, component breakdown, data structures, and implementation strategy for Phase I.
+
+---
+
+## PLAN AUTHORITY
+
+This plan is derived from and governed by:
+- **Constitution**: [speckit.constitution](speckit.constitution)
+- **Specification**: [speckit.specify](speckit.specify)
+
+All technical decisions in this document:
+- MUST satisfy all functional requirements in speckit.specify
+- MUST comply with all constraints in speckit.constitution
+- MUST be implementable in Phase I scope
+
+---
+
+## ARCHITECTURE OVERVIEW
+
+### Architectural Style
+**Modular Monolith** - Simple, layered architecture appropriate for console application.
+
+```
+┌─────────────────────────────────────┐
+│         Main Application            │
+│         (main.py)                   │
+└──────────────┬──────────────────────┘
+               │
+┌──────────────▼──────────────────────┐
+│         CLI Interface               │
+│         (cli.py)                    │
+│  - Display menus                    │
+│  - Capture user input               │
+│  - Format output                    │
+└──────────────┬──────────────────────┘
+               │
+┌──────────────▼──────────────────────┐
+│      Task Manager (Service)         │
+│      (task_manager.py)              │
+│  - Business logic                   │
+│  - Validation                       │
+│  - Orchestration                    │
+└──────────────┬──────────────────────┘
+               │
+┌──────────────▼──────────────────────┐
+│       Task Store (Data)             │
+│       (task_store.py)               │
+│  - In-memory storage                │
+│  - CRUD operations                  │
+│  - ID generation                    │
+└──────────────┬──────────────────────┘
+               │
+┌──────────────▼──────────────────────┐
+│         Task Model                  │
+│         (task.py)                   │
+│  - Data structure                   │
+│  - Field validation                 │
+└─────────────────────────────────────┘
+```
+
+### Separation of Concerns
+1. **Presentation Layer** (cli.py) - User interaction only
+2. **Business Logic Layer** (task_manager.py) - Application rules
+3. **Data Layer** (task_store.py) - Storage operations
+4. **Domain Model** (task.py) - Core data structure
+
+---
+
+## COMPONENT BREAKDOWN
+
+### Component 1: Task Model (task.py)
+**Purpose**: Define the Task data structure
+
+**Responsibilities**:
+- Represent a single task
+- Validate field constraints
+- Provide task representation
+
+**Data Structure**:
+```
+Task:
+  - id: int (unique, auto-assigned)
+  - title: str (required, 1-200 chars)
+  - description: str (optional, 0-1000 chars)
+  - completed: bool (default: False)
+```
+
+**Methods**:
+- `__init__(id, title, description, completed)` - Initialize task
+- `to_dict()` - Convert to dictionary for display
+- `__str__()` - String representation
+
+**Validation Rules**:
+- Title: Not empty, max 200 characters
+- Description: Max 1000 characters
+- ID: Positive integer
+- Completed: Boolean only
+
+**Dependencies**: None (pure data model)
+
+---
+
+### Component 2: Task Store (task_store.py)
+**Purpose**: Manage in-memory task storage
+
+**Responsibilities**:
+- Store tasks in memory
+- Generate unique IDs
+- Provide CRUD operations
+- Maintain task collection
+
+**Data Storage Strategy**:
+- Use Python dictionary: `{task_id: Task}`
+- ID counter for auto-increment
+- No persistence mechanism
+
+**State**:
+- `_tasks: dict[int, Task]` - Task storage
+- `_next_id: int` - Next available ID (starts at 1)
+
+**Methods**:
+- `add_task(title, description) -> Task` - Create and store task
+- `get_task(task_id) -> Task | None` - Retrieve by ID
+- `get_all_tasks() -> list[Task]` - Retrieve all tasks
+- `update_task(task_id, title, description) -> Task | None` - Update fields
+- `delete_task(task_id) -> bool` - Remove task
+- `toggle_completion(task_id) -> Task | None` - Toggle completed status
+- `task_exists(task_id) -> bool` - Check if ID exists
+
+**Error Handling**:
+- Return `None` for non-existent IDs
+- Return `False` for failed operations
+- Never raise exceptions (return error indicators)
+
+**Dependencies**: Task (task.py)
+
+---
+
+### Component 3: Task Manager (task_manager.py)
+**Purpose**: Business logic and validation orchestration
+
+**Responsibilities**:
+- Coordinate between CLI and Store
+- Validate user inputs
+- Enforce business rules
+- Return operation results with status
+
+**Methods**:
+- `create_task(title, description) -> (bool, str, Task | None)`
+- `list_tasks() -> list[Task]`
+- `update_task(task_id, title, description) -> (bool, str)`
+- `remove_task(task_id) -> (bool, str)`
+- `toggle_task(task_id) -> (bool, str)`
+
+**Return Pattern**: `(success: bool, message: str, data: Any)`
+
+**Validation Rules**:
+- Title validation:
+  - Check not empty (strip whitespace first)
+  - Check length ≤ 200 characters
+  - Return error message if invalid
+- Description validation:
+  - Check length ≤ 1000 characters
+  - Allow empty string
+  - Return error message if invalid
+- ID validation:
+  - Check task exists
+  - Return error message if not found
+
+**Error Messages** (User-Facing):
+- "Title cannot be empty"
+- "Title too long (max 200 characters)"
+- "Description too long (max 1000 characters)"
+- "Task not found with ID: {id}"
+- "Task {id} deleted successfully"
+- "Task {id} marked as {status}"
+- etc.
+
+**Dependencies**: TaskStore (task_store.py)
+
+---
+
+### Component 4: CLI Interface (cli.py)
+**Purpose**: Console user interface
+
+**Responsibilities**:
+- Display menus and prompts
+- Capture user input
+- Format output
+- Handle display logic only (no business logic)
+
+**Menu Structure**:
+```
+=== Todo Application ===
+1. Add Task
+2. View All Tasks
+3. Update Task
+4. Delete Task
+5. Toggle Task Completion
+6. Exit
+
+Enter choice (1-6):
+```
+
+**Methods**:
+- `display_welcome()` - Show welcome message
+- `display_menu()` - Show main menu
+- `get_menu_choice() -> int` - Get and validate menu input
+- `handle_add_task()` - Add task workflow
+- `handle_view_tasks()` - View tasks workflow
+- `handle_update_task()` - Update task workflow
+- `handle_delete_task()` - Delete task workflow
+- `handle_toggle_task()` - Toggle completion workflow
+- `display_tasks(tasks)` - Format and show task list
+- `display_error(message)` - Show error message
+- `display_success(message)` - Show success message
+- `display_goodbye()` - Show exit message
+- `get_input(prompt) -> str` - Get user input with prompt
+- `get_int_input(prompt) -> int | None` - Get integer input
+
+**Display Formats**:
+
+Task List Format:
+```
+=== All Tasks ===
+[1] ✗ Buy groceries
+[2] ✓ Complete project report
+[3] ✗ Call dentist
+```
+
+Task Detail Format:
+```
+Task #1
+Title: Buy groceries
+Description: Milk, bread, eggs
+Status: Incomplete
+```
+
+**Input Handling**:
+- Strip whitespace from all inputs
+- Handle empty inputs gracefully
+- Validate numeric inputs
+- Allow user to cancel operations (empty input where appropriate)
+
+**Dependencies**: TaskManager (task_manager.py)
+
+---
+
+### Component 5: Main Application (main.py)
+**Purpose**: Application entry point and main loop
+
+**Responsibilities**:
+- Initialize application
+- Run main command loop
+- Handle graceful shutdown
+
+**Main Loop Flow**:
+```
+1. Display welcome message
+2. LOOP:
+   a. Display menu
+   b. Get user choice
+   c. Execute corresponding handler
+   d. If choice is Exit, break loop
+3. Display goodbye message
+4. Exit
+```
+
+**Pseudocode**:
+```
+def main():
+    display_welcome()
+
+    while True:
+        display_menu()
+        choice = get_menu_choice()
+
+        if choice == 1:
+            handle_add_task()
+        elif choice == 2:
+            handle_view_tasks()
+        elif choice == 3:
+            handle_update_task()
+        elif choice == 4:
+            handle_delete_task()
+        elif choice == 5:
+            handle_toggle_task()
+        elif choice == 6:
+            display_goodbye()
+            break
+        else:
+            display_error("Invalid choice")
+
+    exit(0)
+```
+
+**Dependencies**: CLI (cli.py)
+
+---
+
+## DATA MODEL DETAILS
+
+### Task Data Model
+
+**Fields**:
+| Field | Type | Constraint | Default | Validation |
+|-------|------|------------|---------|------------|
+| id | int | Required, unique | Auto-increment | > 0 |
+| title | str | Required | None | 1 ≤ len ≤ 200 |
+| description | str | Optional | "" | len ≤ 1000 |
+| completed | bool | Required | False | Must be bool |
+
+**ID Generation Strategy**:
+- Start at 1
+- Increment sequentially
+- Never reuse IDs (even after deletion)
+- Maintained by TaskStore
+
+**Uniqueness**:
+- ID is unique identifier
+- No uniqueness constraint on title/description
+
+---
+
+## IN-MEMORY STORAGE STRATEGY
+
+### Storage Structure
+```python
+# In TaskStore class:
+_tasks: dict[int, Task] = {}
+_next_id: int = 1
+```
+
+### Storage Operations
+
+**Add**:
+```
+1. Validate title and description
+2. Assign current _next_id to new task
+3. Create Task instance
+4. Store in _tasks[id]
+5. Increment _next_id
+6. Return created task
+```
+
+**Retrieve**:
+```
+1. Check if task_id exists in _tasks
+2. Return _tasks[task_id] or None
+```
+
+**Update**:
+```
+1. Check if task_id exists
+2. If title provided: validate and update
+3. If description provided: validate and update
+4. Return updated task or None
+```
+
+**Delete**:
+```
+1. Check if task_id exists
+2. Remove from _tasks dictionary
+3. Return True/False
+```
+
+**Toggle Completion**:
+```
+1. Check if task_id exists
+2. Flip completed boolean
+3. Return updated task or None
+```
+
+### Memory Lifecycle
+- Storage created at application start
+- Exists only during runtime
+- Destroyed at application exit
+- No persistence between runs
+
+---
+
+## COMMAND LOOP FLOW
+
+### Application Flow
+
+```
+START
+  ↓
+Display Welcome
+  ↓
+┌─────────────────┐
+│  Display Menu   │←─────┐
+└────────┬────────┘      │
+         ↓               │
+   Get User Input        │
+         ↓               │
+   Validate Input        │
+         ↓               │
+    ┌────┴────┐          │
+    │ Valid?  │          │
+    └────┬────┘          │
+         │               │
+    ┌────┴────┐          │
+    │   No    │          │
+    └────┬────┘          │
+         ↓               │
+  Show Error ───────────┘
+
+    ┌────┴────┐
+    │   Yes   │
+    └────┬────┘
+         ↓
+  ┌─────────────┐
+  │ Route to    │
+  │ Handler     │
+  └──────┬──────┘
+         │
+    ┌────┴─────┬─────┬──────┬──────┬──────┐
+    ↓          ↓     ↓      ↓      ↓      ↓
+  Add      View  Update Delete Toggle  Exit
+  Task     Tasks  Task   Task   Task
+    │          │     │      │      │      │
+    └──────────┴─────┴──────┴──────┘      │
+         │                                 ↓
+         │                          Display Goodbye
+         │                                 ↓
+         └─────────────────────────────→ END
+```
+
+### Menu Choice Handling
+
+**Choice 1: Add Task**
+```
+1. Prompt for title
+2. Validate title (not empty, ≤200 chars)
+3. If invalid: show error, return to menu
+4. Prompt for description
+5. Validate description (≤1000 chars)
+6. If invalid: show error, return to menu
+7. Call task_manager.create_task()
+8. Display success message with task ID
+9. Return to menu
+```
+
+**Choice 2: View All Tasks**
+```
+1. Call task_manager.list_tasks()
+2. If empty: display "No tasks found"
+3. Else: format and display all tasks
+4. Return to menu
+```
+
+**Choice 3: Update Task**
+```
+1. Prompt for task ID
+2. Validate ID is integer
+3. Call task_manager.update_task() to check existence
+4. If not found: show error, return to menu
+5. Prompt for new title (or skip)
+6. Prompt for new description (or skip)
+7. Validate inputs if provided
+8. Call task_manager.update_task()
+9. Display success message
+10. Return to menu
+```
+
+**Choice 4: Delete Task**
+```
+1. Prompt for task ID
+2. Validate ID is integer
+3. Call task_manager.remove_task()
+4. If not found: show error
+5. Else: show success message
+6. Return to menu
+```
+
+**Choice 5: Toggle Completion**
+```
+1. Prompt for task ID
+2. Validate ID is integer
+3. Call task_manager.toggle_task()
+4. If not found: show error
+5. Else: show success with new status
+6. Return to menu
+```
+
+**Choice 6: Exit**
+```
+1. Display goodbye message
+2. Inform user data will be lost
+3. Exit application (return code 0)
+```
+
+---
+
+## ERROR HANDLING APPROACH
+
+### Error Categories
+
+**1. User Input Errors** (Recoverable)
+- Invalid menu choice
+- Empty title
+- Title too long
+- Description too long
+- Non-numeric input where number expected
+- Invalid task ID
+
+**Strategy**: Display clear error message, allow retry, return to menu
+
+**2. Not Found Errors** (Recoverable)
+- Task ID does not exist
+
+**Strategy**: Display "Task not found" message, return to menu
+
+**3. System Errors** (Should not occur)
+- Unexpected exceptions
+
+**Strategy**: If any occur during development, fix the code
+
+### Error Message Guidelines
+
+**Format**: Clear, actionable, non-technical
+**Tone**: Helpful, not accusatory
+**Content**: What went wrong + what to do
+
+**Examples**:
+- ✅ "Title cannot be empty. Please enter a title."
+- ✅ "Title too long (max 200 characters). Please shorten."
+- ✅ "Task #5 not found. Please check the task ID."
+- ❌ "Invalid input" (too vague)
+- ❌ "Error: NoneType object" (too technical)
+
+### Error Recovery
+
+All errors are recoverable:
+- User returns to main menu
+- Application state is preserved
+- User can retry operation
+- No data loss from errors
+
+---
+
+## INPUT VALIDATION STRATEGY
+
+### Validation Layers
+
+**Layer 1: Input Type Validation** (CLI)
+- Ensure menu choice is integer
+- Ensure task ID is integer
+- Handle non-numeric input gracefully
+
+**Layer 2: Input Format Validation** (CLI)
+- Strip whitespace
+- Check for empty strings where not allowed
+- Normalize input
+
+**Layer 3: Business Rule Validation** (TaskManager)
+- Title length (1-200 chars)
+- Description length (0-1000 chars)
+- Task ID exists
+- Return (success, message) tuple
+
+**Layer 4: Data Integrity** (TaskStore)
+- ID uniqueness
+- Type correctness
+- Storage consistency
+
+### Validation Flow Example (Add Task)
+
+```
+User Input: "   Buy milk   "
+  ↓
+CLI: Strip whitespace → "Buy milk"
+  ↓
+CLI: Check not empty → Pass
+  ↓
+TaskManager: Validate length → Pass (8 chars)
+  ↓
+TaskManager: Call TaskStore.add_task()
+  ↓
+TaskStore: Generate ID → 1
+  ↓
+TaskStore: Create Task(1, "Buy milk", "", False)
+  ↓
+TaskStore: Store in _tasks[1]
+  ↓
+Return Task to Manager → Return to CLI → Display success
+```
+
+---
+
+## PROJECT STRUCTURE
+
+### Directory Layout
+```
+Phase 1/
+├── src/
+│   ├── __init__.py
+│   ├── main.py              # Entry point
+│   ├── cli.py               # CLI interface
+│   ├── task_manager.py      # Business logic
+│   ├── task_store.py        # Data storage
+│   └── task.py              # Task model
+├── speckit.constitution     # WHY document
+├── speckit.specify          # WHAT document
+├── speckit.plan             # HOW document (this file)
+├── speckit.tasks            # BREAKDOWN document (next step)
+├── CLAUDE.md                # Agent instructions (final step)
+└── README.md                # User documentation (final step)
+```
+
+### Module Dependencies
+```
+main.py
+  ↓
+cli.py
+  ↓
+task_manager.py
+  ↓
+task_store.py
+  ↓
+task.py
+```
+
+**Dependency Rules**:
+- No circular dependencies
+- Lower layers don't import upper layers
+- Task model has no dependencies
+- Each module has single responsibility
+
+---
+
+## IMPLEMENTATION STRATEGY
+
+### Implementation Order
+
+**Phase A: Foundation**
+1. Task model (task.py)
+2. Task store (task_store.py)
+
+**Phase B: Logic**
+3. Task manager (task_manager.py)
+
+**Phase C: Interface**
+4. CLI interface (cli.py)
+5. Main application (main.py)
+
+**Rationale**: Build from bottom up (data → logic → presentation)
+
+### Testing Approach (Manual)
+
+Since this is Phase I with no automated testing:
+- Test each component after implementation
+- Test all user journeys from speckit.specify
+- Verify all acceptance criteria
+- Test error cases
+- Test boundary conditions (empty, max length)
+
+---
+
+## TECHNOLOGY DECISIONS
+
+### Language Features
+- **Python Version**: 3.13+
+- **Type Hints**: Use throughout for clarity
+- **Standard Library Only**: No external dependencies
+- **F-Strings**: For string formatting
+- **Dataclasses**: Not needed (simple class with __init__)
+- **Enums**: Not needed for this simple application
+
+### Code Style
+- **PEP 8**: Follow Python style guide
+- **Line Length**: Max 100 characters
+- **Naming**:
+  - Classes: PascalCase (Task, TaskStore)
+  - Functions/Methods: snake_case (add_task, get_all_tasks)
+  - Constants: UPPER_SNAKE_CASE (MAX_TITLE_LENGTH)
+  - Private: _leading_underscore (_tasks, _next_id)
+
+### Comments and Documentation
+- **Task ID Reference**: Each file must include `# Task: T-XXX`
+- **Docstrings**: For public methods only
+- **Inline Comments**: Only where logic is non-obvious
+- **Self-Documenting**: Prefer clear names over comments
+
+---
+
+## QUALITY ASSURANCE
+
+### Code Quality Checks
+
+**Readability**:
+- [ ] Clear function/variable names
+- [ ] Logical organization
+- [ ] Consistent formatting
+- [ ] Minimal complexity
+
+**Correctness**:
+- [ ] Matches specification requirements
+- [ ] All acceptance criteria satisfied
+- [ ] Error handling complete
+- [ ] Edge cases covered
+
+**Maintainability**:
+- [ ] Single responsibility per module
+- [ ] Clear dependency chain
+- [ ] No duplicate logic
+- [ ] Easy to modify
+
+### Manual Testing Checklist
+
+**Happy Path**:
+- [ ] Add task with title only
+- [ ] Add task with title and description
+- [ ] View empty task list
+- [ ] View populated task list
+- [ ] Update task title
+- [ ] Update task description
+- [ ] Update both fields
+- [ ] Delete task
+- [ ] Toggle completion (incomplete → complete)
+- [ ] Toggle completion (complete → incomplete)
+- [ ] Exit application
+
+**Error Cases**:
+- [ ] Add task with empty title
+- [ ] Add task with title > 200 chars
+- [ ] Add task with description > 1000 chars
+- [ ] Update non-existent task
+- [ ] Delete non-existent task
+- [ ] Toggle non-existent task
+- [ ] Invalid menu choice
+- [ ] Non-numeric menu input
+- [ ] Non-numeric task ID
+
+---
+
+## CONSTRAINTS COMPLIANCE
+
+### Constitution Alignment Check
+
+✅ **Python 3.13+**: Plan uses Python 3.13+
+✅ **Console CLI**: All interaction through console
+✅ **In-memory storage**: Dictionary-based storage, no persistence
+✅ **Single user**: No user management
+✅ **No database**: Using Python dict only
+✅ **No files**: No file I/O operations
+✅ **No web**: No HTTP, no web frameworks
+✅ **No AI**: No AI/ML components
+✅ **Simple architecture**: 5 modules with clear separation
+✅ **Clean code**: PEP 8, type hints, clear naming
+
+### Specification Alignment Check
+
+✅ **FR-1**: Task model planned with all required fields
+✅ **FR-2**: Add task function planned in task_manager
+✅ **FR-3**: View all tasks function planned in cli
+✅ **FR-4**: Update task function planned in task_manager
+✅ **FR-5**: Delete task function planned in task_manager
+✅ **FR-6**: Toggle completion function planned in task_manager
+✅ **FR-7**: Main menu loop planned in cli
+✅ **FR-8**: Application lifecycle planned in main
+
+✅ **All User Journeys**: Mapped to command loop flows
+✅ **All Acceptance Criteria**: Testable via manual testing
+✅ **All Constraints**: Field lengths, ID generation, defaults
+
+---
+
+## RISK MITIGATION
+
+### Potential Issues
+
+**Issue 1**: User enters extremely long input
+- **Mitigation**: Validate length before processing
+- **Fallback**: Show error, truncate if needed
+
+**Issue 2**: User enters special characters
+- **Mitigation**: Allow all Unicode (Python handles it)
+- **No filtering needed**: Store as-is
+
+**Issue 3**: ID overflow (theoretical)
+- **Mitigation**: Python int has unlimited precision
+- **Not a real concern**: Would need billions of tasks
+
+**Issue 4**: User confusion with menu
+- **Mitigation**: Clear menu labels, helpful error messages
+- **Testing**: Verify with manual testing
+
+---
+
+## FUTURE-PROOFING (Phase II+)
+
+### Extensibility Considerations
+
+While we MUST NOT implement Phase II features, the architecture should not prevent future extension:
+
+**Good Design Choices**:
+- Separated data layer (can swap in database later)
+- Separated presentation (can add web UI later)
+- Business logic in middle (can reuse)
+
+**What NOT to do**:
+- ❌ Add database code "commented out"
+- ❌ Add configuration for future features
+- ❌ Add placeholder methods for later
+- ❌ Over-engineer current solutions
+
+**Keep It Simple**: Implement only what's needed for Phase I
+
+---
+
+## VALIDATION CHECKLIST
+
+Before proceeding to TASKS phase, verify:
+- [ ] All components derive from specification requirements
+- [ ] All FR requirements have implementation plan
+- [ ] All user journeys have corresponding flows
+- [ ] No out-of-scope features are planned
+- [ ] Architecture is simple and appropriate
+- [ ] Error handling is comprehensive
+- [ ] Validation strategy covers all inputs
+- [ ] Project structure is logical
+- [ ] Implementation order is clear
+- [ ] No violations of constitution constraints
+
+---
+
+**Version**: 1.0
+**Phase**: I
+**Status**: ACTIVE
+**Derived From**:
+- [speckit.constitution](speckit.constitution)
+- [speckit.specify](speckit.specify)
+**Last Updated**: 2026-01-01

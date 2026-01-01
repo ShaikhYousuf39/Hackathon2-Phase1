@@ -1,0 +1,1438 @@
+# TASK BREAKDOWN
+## Todo Evolution - Phase I
+
+### Document Purpose
+This document breaks down the implementation into atomic, testable tasks. Each task is derived from the specification and plan, and must be completed exactly as defined.
+
+---
+
+## TASK AUTHORITY
+
+This task breakdown is derived from and governed by:
+- **Constitution**: [speckit.constitution](speckit.constitution)
+- **Specification**: [speckit.specify](speckit.specify)
+- **Plan**: [speckit.plan](speckit.plan)
+
+All tasks in this document:
+- MUST implement requirements from speckit.specify
+- MUST follow architecture from speckit.plan
+- MUST comply with constraints from speckit.constitution
+- MUST NOT introduce new features or behavior
+
+---
+
+## TASK WORKFLOW RULES
+
+### Implementation Rules
+1. Tasks MUST be implemented in the order specified
+2. Each task MUST be completed fully before moving to next
+3. Each code file MUST include Task ID reference in comments
+4. NO code may be written that is not defined in a task
+5. If a task is unclear, STOP and update this document
+
+### Task Completion Criteria
+A task is complete when:
+- ✅ All code specified in the task is written
+- ✅ Code includes Task ID reference comment
+- ✅ Code follows PEP 8 style guidelines
+- ✅ Expected result is achieved
+- ✅ Manual testing (if applicable) passes
+
+### Task Reference Format
+Every file must include at top:
+```python
+# Task: T-XXX - Brief description
+```
+
+---
+
+## TASK LIST OVERVIEW
+
+### Phase A: Foundation (Data Layer)
+- T-001: Create Task model class
+- T-002: Create TaskStore class with storage structure
+- T-003: Implement TaskStore.add_task()
+- T-004: Implement TaskStore.get_task()
+- T-005: Implement TaskStore.get_all_tasks()
+- T-006: Implement TaskStore.update_task()
+- T-007: Implement TaskStore.delete_task()
+- T-008: Implement TaskStore.toggle_completion()
+
+### Phase B: Business Logic Layer
+- T-009: Create TaskManager class structure
+- T-010: Implement TaskManager.create_task()
+- T-011: Implement TaskManager.list_tasks()
+- T-012: Implement TaskManager.update_task()
+- T-013: Implement TaskManager.remove_task()
+- T-014: Implement TaskManager.toggle_task()
+
+### Phase C: Presentation Layer
+- T-015: Create CLI class structure
+- T-016: Implement CLI.display_welcome()
+- T-017: Implement CLI.display_menu()
+- T-018: Implement CLI.get_menu_choice()
+- T-019: Implement CLI.display_tasks()
+- T-020: Implement CLI.display_error() and display_success()
+- T-021: Implement CLI.get_input() and get_int_input()
+- T-022: Implement CLI.handle_add_task()
+- T-023: Implement CLI.handle_view_tasks()
+- T-024: Implement CLI.handle_update_task()
+- T-025: Implement CLI.handle_delete_task()
+- T-026: Implement CLI.handle_toggle_task()
+- T-027: Implement CLI.display_goodbye()
+
+### Phase D: Application Entry Point
+- T-028: Create main.py with main loop
+- T-029: Add application startup and shutdown
+
+### Phase E: Project Setup
+- T-030: Create src/__init__.py
+- T-031: Final integration testing
+
+---
+
+## DETAILED TASK SPECIFICATIONS
+
+---
+
+### T-001: Create Task model class
+
+**Description**: Create the Task data model with all required fields and validation.
+
+**References**:
+- Specification: FR-1 (Task Data Model)
+- Plan: Component 1 (Task Model)
+
+**Preconditions**: None
+
+**Files to Create**:
+- `src/task.py`
+
+**Implementation Details**:
+
+Create a Task class with:
+- Fields: `id` (int), `title` (str), `description` (str), `completed` (bool)
+- `__init__(self, id: int, title: str, description: str = "", completed: bool = False)`
+- `to_dict(self) -> dict` - Returns dict representation
+- `__str__(self) -> str` - Returns string representation
+
+Field constraints:
+- `title`: Required, non-empty, max 200 characters
+- `description`: Optional, max 1000 characters
+- `id`: Positive integer
+- `completed`: Boolean
+
+Validation in `__init__`:
+- Validate title is not empty (after strip)
+- Validate title length ≤ 200
+- Validate description length ≤ 1000
+- Raise ValueError with clear message if validation fails
+
+**Expected Result**:
+- File `src/task.py` exists
+- Task class can be instantiated with valid data
+- Task class raises ValueError for invalid data
+- `to_dict()` returns proper dictionary
+- `__str__()` returns readable string
+
+**Testing**:
+- Create task with valid data
+- Create task with empty title (should raise ValueError)
+- Create task with title > 200 chars (should raise ValueError)
+- Create task with description > 1000 chars (should raise ValueError)
+
+---
+
+### T-002: Create TaskStore class with storage structure
+
+**Description**: Create TaskStore class with in-memory storage and ID counter.
+
+**References**:
+- Specification: FR-1, FR-8
+- Plan: Component 2 (Task Store)
+
+**Preconditions**: T-001 complete
+
+**Files to Create**:
+- `src/task_store.py`
+
+**Implementation Details**:
+
+Create TaskStore class with:
+- Private field: `_tasks: dict[int, Task]` - Initialize as empty dict
+- Private field: `_next_id: int` - Initialize as 1
+- `__init__(self)` - Initialize storage
+
+Import Task from task.py
+
+**Expected Result**:
+- File `src/task_store.py` exists
+- TaskStore can be instantiated
+- Internal storage initialized correctly
+
+**Testing**:
+- Create TaskStore instance
+- Verify it initializes without error
+
+---
+
+### T-003: Implement TaskStore.add_task()
+
+**Description**: Implement method to add a new task to storage.
+
+**References**:
+- Specification: FR-2 (Add Task Function)
+- Plan: Component 2, Storage Operations (Add)
+
+**Preconditions**: T-002 complete
+
+**Files to Modify**:
+- `src/task_store.py`
+
+**Implementation Details**:
+
+Add method to TaskStore:
+```python
+def add_task(self, title: str, description: str = "") -> Task:
+```
+
+Logic:
+1. Create Task instance with current `_next_id`, title, description, completed=False
+2. Store task in `_tasks[_next_id]`
+3. Increment `_next_id`
+4. Return created Task
+
+Note: Validation happens in Task.__init__
+
+**Expected Result**:
+- Method creates and stores task
+- Task gets unique ID
+- ID counter increments
+- Returns created Task object
+
+**Testing**:
+- Add task with title only
+- Add task with title and description
+- Verify ID increments (1, 2, 3...)
+- Verify task stored in _tasks
+
+---
+
+### T-004: Implement TaskStore.get_task()
+
+**Description**: Implement method to retrieve a task by ID.
+
+**References**:
+- Specification: FR-4, FR-5, FR-6
+- Plan: Component 2, Storage Operations (Retrieve)
+
+**Preconditions**: T-003 complete
+
+**Files to Modify**:
+- `src/task_store.py`
+
+**Implementation Details**:
+
+Add method to TaskStore:
+```python
+def get_task(self, task_id: int) -> Task | None:
+```
+
+Logic:
+1. Check if task_id exists in _tasks
+2. If exists: return _tasks[task_id]
+3. If not exists: return None
+
+**Expected Result**:
+- Returns Task if ID exists
+- Returns None if ID does not exist
+- Does not raise exceptions
+
+**Testing**:
+- Add a task
+- Retrieve by valid ID (should return Task)
+- Retrieve by invalid ID (should return None)
+
+---
+
+### T-005: Implement TaskStore.get_all_tasks()
+
+**Description**: Implement method to retrieve all tasks.
+
+**References**:
+- Specification: FR-3 (View All Tasks Function)
+- Plan: Component 2, Storage Operations (Retrieve)
+
+**Preconditions**: T-003 complete
+
+**Files to Modify**:
+- `src/task_store.py`
+
+**Implementation Details**:
+
+Add method to TaskStore:
+```python
+def get_all_tasks(self) -> list[Task]:
+```
+
+Logic:
+1. Return list of all Task values from _tasks dictionary
+2. Return empty list if no tasks exist
+
+**Expected Result**:
+- Returns list of all Task objects
+- Returns empty list when no tasks exist
+- Order: by insertion order (dict maintains order in Python 3.7+)
+
+**Testing**:
+- Get all tasks when empty (should return [])
+- Add 3 tasks
+- Get all tasks (should return list of 3 Tasks)
+
+---
+
+### T-006: Implement TaskStore.update_task()
+
+**Description**: Implement method to update task fields.
+
+**References**:
+- Specification: FR-4 (Update Task Function)
+- Plan: Component 2, Storage Operations (Update)
+
+**Preconditions**: T-004 complete
+
+**Files to Modify**:
+- `src/task_store.py`
+
+**Implementation Details**:
+
+Add method to TaskStore:
+```python
+def update_task(self, task_id: int, title: str | None = None, description: str | None = None) -> Task | None:
+```
+
+Logic:
+1. Get task by task_id
+2. If task not found: return None
+3. If title is provided: validate and update task.title
+4. If description is provided: validate and update task.description
+5. Return updated task
+
+Validation:
+- If title provided: not empty (after strip), ≤ 200 chars
+- If description provided: ≤ 1000 chars
+- Raise ValueError if validation fails
+
+**Expected Result**:
+- Updates specified fields only
+- Preserves unchanged fields
+- Returns updated Task if successful
+- Returns None if task not found
+- Raises ValueError for invalid input
+
+**Testing**:
+- Update title only
+- Update description only
+- Update both fields
+- Update non-existent task (should return None)
+- Update with invalid data (should raise ValueError)
+
+---
+
+### T-007: Implement TaskStore.delete_task()
+
+**Description**: Implement method to delete a task.
+
+**References**:
+- Specification: FR-5 (Delete Task Function)
+- Plan: Component 2, Storage Operations (Delete)
+
+**Preconditions**: T-004 complete
+
+**Files to Modify**:
+- `src/task_store.py`
+
+**Implementation Details**:
+
+Add method to TaskStore:
+```python
+def delete_task(self, task_id: int) -> bool:
+```
+
+Logic:
+1. Check if task_id exists in _tasks
+2. If exists: delete from _tasks, return True
+3. If not exists: return False
+
+**Expected Result**:
+- Removes task from storage
+- Returns True if deleted
+- Returns False if task not found
+- Does not raise exceptions
+
+**Testing**:
+- Add task, then delete it (should return True)
+- Delete non-existent task (should return False)
+- Verify task no longer retrievable after deletion
+
+---
+
+### T-008: Implement TaskStore.toggle_completion()
+
+**Description**: Implement method to toggle task completion status.
+
+**References**:
+- Specification: FR-6 (Toggle Task Completion Function)
+- Plan: Component 2, Storage Operations (Toggle Completion)
+
+**Preconditions**: T-004 complete
+
+**Files to Modify**:
+- `src/task_store.py`
+
+**Implementation Details**:
+
+Add method to TaskStore:
+```python
+def toggle_completion(self, task_id: int) -> Task | None:
+```
+
+Logic:
+1. Get task by task_id
+2. If task not found: return None
+3. Toggle task.completed (False → True, True → False)
+4. Return updated task
+
+**Expected Result**:
+- Toggles completion status
+- Returns updated Task if successful
+- Returns None if task not found
+
+**Testing**:
+- Add task (completed=False)
+- Toggle completion (should become True)
+- Toggle again (should become False)
+- Toggle non-existent task (should return None)
+
+---
+
+### T-009: Create TaskManager class structure
+
+**Description**: Create TaskManager class that orchestrates business logic.
+
+**References**:
+- Specification: All FR requirements
+- Plan: Component 3 (Task Manager)
+
+**Preconditions**: T-008 complete (TaskStore fully implemented)
+
+**Files to Create**:
+- `src/task_manager.py`
+
+**Implementation Details**:
+
+Create TaskManager class with:
+- Private field: `_store: TaskStore`
+- `__init__(self)` - Initialize with new TaskStore instance
+
+Import TaskStore from task_store.py
+Import Task from task.py
+
+Define constants:
+```python
+MAX_TITLE_LENGTH = 200
+MAX_DESCRIPTION_LENGTH = 1000
+```
+
+**Expected Result**:
+- File `src/task_manager.py` exists
+- TaskManager can be instantiated
+- Has access to TaskStore
+
+**Testing**:
+- Create TaskManager instance
+- Verify it initializes without error
+
+---
+
+### T-010: Implement TaskManager.create_task()
+
+**Description**: Implement business logic for creating a task with validation.
+
+**References**:
+- Specification: FR-2 (Add Task Function)
+- Plan: Component 3, Validation Rules
+
+**Preconditions**: T-009 complete
+
+**Files to Modify**:
+- `src/task_manager.py`
+
+**Implementation Details**:
+
+Add method to TaskManager:
+```python
+def create_task(self, title: str, description: str = "") -> tuple[bool, str, Task | None]:
+```
+
+Logic:
+1. Strip whitespace from title and description
+2. Validate title not empty
+3. Validate title length ≤ MAX_TITLE_LENGTH
+4. Validate description length ≤ MAX_DESCRIPTION_LENGTH
+5. If validation fails: return (False, error_message, None)
+6. Try to add task via _store.add_task()
+7. If successful: return (True, success_message, task)
+8. If exception: return (False, error_message, None)
+
+Error messages:
+- "Title cannot be empty"
+- "Title too long (max 200 characters)"
+- "Description too long (max 1000 characters)"
+
+Success message:
+- f"Task #{task.id} created: {task.title}"
+
+**Expected Result**:
+- Returns (True, message, Task) on success
+- Returns (False, message, None) on validation failure
+- Validates all inputs before calling store
+
+**Testing**:
+- Create with valid title only
+- Create with valid title and description
+- Create with empty title (should fail)
+- Create with title > 200 chars (should fail)
+- Create with description > 1000 chars (should fail)
+
+---
+
+### T-011: Implement TaskManager.list_tasks()
+
+**Description**: Implement method to retrieve all tasks.
+
+**References**:
+- Specification: FR-3 (View All Tasks Function)
+- Plan: Component 3
+
+**Preconditions**: T-009 complete
+
+**Files to Modify**:
+- `src/task_manager.py`
+
+**Implementation Details**:
+
+Add method to TaskManager:
+```python
+def list_tasks(self) -> list[Task]:
+```
+
+Logic:
+1. Call _store.get_all_tasks()
+2. Return the list
+
+**Expected Result**:
+- Returns list of all tasks
+- Returns empty list if no tasks
+
+**Testing**:
+- List when empty (should return [])
+- Create tasks, then list (should return all)
+
+---
+
+### T-012: Implement TaskManager.update_task()
+
+**Description**: Implement business logic for updating a task.
+
+**References**:
+- Specification: FR-4 (Update Task Function)
+- Plan: Component 3, Validation Rules
+
+**Preconditions**: T-009 complete
+
+**Files to Modify**:
+- `src/task_manager.py`
+
+**Implementation Details**:
+
+Add method to TaskManager:
+```python
+def update_task(self, task_id: int, title: str | None = None, description: str | None = None) -> tuple[bool, str]:
+```
+
+Logic:
+1. Check task exists via _store.get_task()
+2. If not found: return (False, f"Task not found with ID: {task_id}")
+3. If title provided: strip whitespace, validate not empty, validate length
+4. If description provided: strip whitespace, validate length
+5. If validation fails: return (False, error_message)
+6. Try _store.update_task()
+7. If successful: return (True, f"Task #{task_id} updated successfully")
+8. If exception: return (False, error_message)
+
+Error messages:
+- f"Task not found with ID: {task_id}"
+- "Title cannot be empty"
+- "Title too long (max 200 characters)"
+- "Description too long (max 1000 characters)"
+
+**Expected Result**:
+- Returns (True, message) on success
+- Returns (False, message) on failure
+- Validates inputs before updating
+
+**Testing**:
+- Update valid task with valid data
+- Update non-existent task (should fail)
+- Update with invalid data (should fail)
+
+---
+
+### T-013: Implement TaskManager.remove_task()
+
+**Description**: Implement business logic for deleting a task.
+
+**References**:
+- Specification: FR-5 (Delete Task Function)
+- Plan: Component 3
+
+**Preconditions**: T-009 complete
+
+**Files to Modify**:
+- `src/task_manager.py`
+
+**Implementation Details**:
+
+Add method to TaskManager:
+```python
+def remove_task(self, task_id: int) -> tuple[bool, str]:
+```
+
+Logic:
+1. Get task by ID (to get title for message)
+2. If not found: return (False, f"Task not found with ID: {task_id}")
+3. Call _store.delete_task()
+4. If successful: return (True, f"Task #{task_id} deleted successfully")
+
+**Expected Result**:
+- Returns (True, message) if deleted
+- Returns (False, message) if not found
+
+**Testing**:
+- Delete existing task (should succeed)
+- Delete non-existent task (should fail)
+
+---
+
+### T-014: Implement TaskManager.toggle_task()
+
+**Description**: Implement business logic for toggling task completion.
+
+**References**:
+- Specification: FR-6 (Toggle Task Completion Function)
+- Plan: Component 3
+
+**Preconditions**: T-009 complete
+
+**Files to Modify**:
+- `src/task_manager.py`
+
+**Implementation Details**:
+
+Add method to TaskManager:
+```python
+def toggle_task(self, task_id: int) -> tuple[bool, str]:
+```
+
+Logic:
+1. Call _store.toggle_completion(task_id)
+2. If task is None: return (False, f"Task not found with ID: {task_id}")
+3. Determine status string: "complete" if task.completed else "incomplete"
+4. Return (True, f"Task #{task_id} marked as {status}")
+
+**Expected Result**:
+- Returns (True, message) with new status
+- Returns (False, message) if not found
+
+**Testing**:
+- Toggle existing task (should succeed)
+- Toggle non-existent task (should fail)
+- Verify status message reflects new state
+
+---
+
+### T-015: Create CLI class structure
+
+**Description**: Create CLI class for console user interface.
+
+**References**:
+- Specification: FR-7 (Main Menu / Command Loop)
+- Plan: Component 4 (CLI Interface)
+
+**Preconditions**: T-014 complete (TaskManager fully implemented)
+
+**Files to Create**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Create CLI class with:
+- Private field: `_manager: TaskManager`
+- `__init__(self)` - Initialize with new TaskManager instance
+
+Import TaskManager from task_manager.py
+Import Task from task.py
+
+**Expected Result**:
+- File `src/cli.py` exists
+- CLI can be instantiated
+- Has access to TaskManager
+
+**Testing**:
+- Create CLI instance
+- Verify it initializes without error
+
+---
+
+### T-016: Implement CLI.display_welcome()
+
+**Description**: Implement welcome message display.
+
+**References**:
+- Specification: FR-8 (Application Lifecycle - Startup)
+- Plan: Component 4
+
+**Preconditions**: T-015 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add method to CLI:
+```python
+def display_welcome(self) -> None:
+```
+
+Print:
+```
+================================
+   Welcome to Todo Application
+================================
+```
+
+**Expected Result**:
+- Displays welcome message to console
+
+**Testing**:
+- Call method, verify output
+
+---
+
+### T-017: Implement CLI.display_menu()
+
+**Description**: Implement main menu display.
+
+**References**:
+- Specification: FR-7 (Main Menu / Command Loop)
+- Plan: Component 4, Menu Structure
+
+**Preconditions**: T-015 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add method to CLI:
+```python
+def display_menu(self) -> None:
+```
+
+Print:
+```
+
+=== Todo Application ===
+1. Add Task
+2. View All Tasks
+3. Update Task
+4. Delete Task
+5. Toggle Task Completion
+6. Exit
+```
+
+**Expected Result**:
+- Displays menu with all options
+
+**Testing**:
+- Call method, verify output format
+
+---
+
+### T-018: Implement CLI.get_menu_choice()
+
+**Description**: Implement menu choice input and validation.
+
+**References**:
+- Specification: FR-7 (Main Menu / Command Loop)
+- Plan: Component 4, Input Handling
+
+**Preconditions**: T-015 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add method to CLI:
+```python
+def get_menu_choice(self) -> int:
+```
+
+Logic:
+1. Prompt user: "Enter choice (1-6): "
+2. Get input and strip whitespace
+3. Try to convert to int
+4. If successful and 1 ≤ choice ≤ 6: return choice
+5. If conversion fails or out of range: print error, loop back to step 1
+
+Error message: "Invalid choice. Please enter a number between 1 and 6."
+
+**Expected Result**:
+- Returns valid menu choice (1-6)
+- Loops until valid input received
+- Handles non-numeric input gracefully
+
+**Testing**:
+- Enter valid choice (should return immediately)
+- Enter invalid number (should loop)
+- Enter non-numeric input (should loop)
+
+---
+
+### T-019: Implement CLI.display_tasks()
+
+**Description**: Implement task list display formatting.
+
+**References**:
+- Specification: FR-3 (View All Tasks Function)
+- Plan: Component 4, Display Formats
+
+**Preconditions**: T-015 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add method to CLI:
+```python
+def display_tasks(self, tasks: list[Task]) -> None:
+```
+
+Logic:
+1. If tasks list is empty: print "No tasks found."
+2. Else:
+   - Print "\n=== All Tasks ==="
+   - For each task:
+     - Get status symbol: "✓" if task.completed else "✗"
+     - Print f"[{task.id}] {status} {task.title}"
+
+**Expected Result**:
+- Displays formatted task list
+- Shows ID, completion symbol, and title
+- Shows "No tasks found" for empty list
+
+**Testing**:
+- Display empty list
+- Display list with multiple tasks (some complete, some incomplete)
+
+---
+
+### T-020: Implement CLI.display_error() and display_success()
+
+**Description**: Implement error and success message display methods.
+
+**References**:
+- Specification: All FR requirements (error handling)
+- Plan: Component 4, Error Handling
+
+**Preconditions**: T-015 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add methods to CLI:
+```python
+def display_error(self, message: str) -> None:
+```
+Print: f"❌ Error: {message}"
+
+```python
+def display_success(self, message: str) -> None:
+```
+Print: f"✅ {message}"
+
+**Expected Result**:
+- display_error shows message with error symbol
+- display_success shows message with success symbol
+
+**Testing**:
+- Call each method with sample message
+- Verify formatting
+
+---
+
+### T-021: Implement CLI.get_input() and get_int_input()
+
+**Description**: Implement helper methods for user input.
+
+**References**:
+- Specification: All FR requirements
+- Plan: Component 4, Input Handling
+
+**Preconditions**: T-015 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add methods to CLI:
+
+```python
+def get_input(self, prompt: str) -> str:
+```
+Logic:
+1. Display prompt
+2. Get input from user
+3. Strip whitespace
+4. Return string
+
+```python
+def get_int_input(self, prompt: str) -> int | None:
+```
+Logic:
+1. Call get_input(prompt)
+2. Try to convert to int
+3. If successful: return int
+4. If fails: display error "Invalid input. Please enter a number.", return None
+
+**Expected Result**:
+- get_input returns stripped string
+- get_int_input returns int or None
+- Handles conversion errors gracefully
+
+**Testing**:
+- Get string input
+- Get valid int input
+- Get invalid int input (should return None)
+
+---
+
+### T-022: Implement CLI.handle_add_task()
+
+**Description**: Implement add task workflow.
+
+**References**:
+- Specification: FR-2 (Add Task Function), User Journey 1
+- Plan: Component 4, Menu Choice Handling (Choice 1)
+
+**Preconditions**: T-021 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add method to CLI:
+```python
+def handle_add_task(self) -> None:
+```
+
+Logic:
+1. Print "\n--- Add Task ---"
+2. Get title: call get_input("Enter task title: ")
+3. Get description: call get_input("Enter task description (optional): ")
+4. Call _manager.create_task(title, description)
+5. If success: call display_success(message)
+6. If failure: call display_error(message)
+
+**Expected Result**:
+- Prompts for title and description
+- Calls manager to create task
+- Displays success or error message
+- Returns to main menu
+
+**Testing**:
+- Add task with title only
+- Add task with title and description
+- Try to add with empty title (should show error)
+
+---
+
+### T-023: Implement CLI.handle_view_tasks()
+
+**Description**: Implement view all tasks workflow.
+
+**References**:
+- Specification: FR-3 (View All Tasks Function), User Journey 2
+- Plan: Component 4, Menu Choice Handling (Choice 2)
+
+**Preconditions**: T-019 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add method to CLI:
+```python
+def handle_view_tasks(self) -> None:
+```
+
+Logic:
+1. Get all tasks: call _manager.list_tasks()
+2. Call display_tasks(tasks)
+
+**Expected Result**:
+- Retrieves and displays all tasks
+- Returns to main menu
+
+**Testing**:
+- View when no tasks exist
+- Add tasks, then view
+
+---
+
+### T-024: Implement CLI.handle_update_task()
+
+**Description**: Implement update task workflow.
+
+**References**:
+- Specification: FR-4 (Update Task Function), User Journey 3
+- Plan: Component 4, Menu Choice Handling (Choice 3)
+
+**Preconditions**: T-021 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add method to CLI:
+```python
+def handle_update_task(self) -> None:
+```
+
+Logic:
+1. Print "\n--- Update Task ---"
+2. Get task_id: call get_int_input("Enter task ID: ")
+3. If task_id is None: return
+4. Get new_title: call get_input("Enter new title (press Enter to skip): ")
+5. Get new_description: call get_input("Enter new description (press Enter to skip): ")
+6. Set title_to_update = new_title if new_title else None
+7. Set desc_to_update = new_description if new_description else None
+8. If both are None: display error "No changes provided", return
+9. Call _manager.update_task(task_id, title_to_update, desc_to_update)
+10. If success: call display_success(message)
+11. If failure: call display_error(message)
+
+**Expected Result**:
+- Prompts for ID and new values
+- Allows skipping fields
+- Updates only provided fields
+- Displays result
+
+**Testing**:
+- Update title only
+- Update description only
+- Update both
+- Skip both (should show error)
+- Update non-existent task
+
+---
+
+### T-025: Implement CLI.handle_delete_task()
+
+**Description**: Implement delete task workflow.
+
+**References**:
+- Specification: FR-5 (Delete Task Function), User Journey 4
+- Plan: Component 4, Menu Choice Handling (Choice 4)
+
+**Preconditions**: T-021 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add method to CLI:
+```python
+def handle_delete_task(self) -> None:
+```
+
+Logic:
+1. Print "\n--- Delete Task ---"
+2. Get task_id: call get_int_input("Enter task ID to delete: ")
+3. If task_id is None: return
+4. Call _manager.remove_task(task_id)
+5. If success: call display_success(message)
+6. If failure: call display_error(message)
+
+**Expected Result**:
+- Prompts for task ID
+- Deletes task
+- Displays result
+
+**Testing**:
+- Delete existing task
+- Delete non-existent task
+
+---
+
+### T-026: Implement CLI.handle_toggle_task()
+
+**Description**: Implement toggle task completion workflow.
+
+**References**:
+- Specification: FR-6 (Toggle Task Completion Function), User Journey 5
+- Plan: Component 4, Menu Choice Handling (Choice 5)
+
+**Preconditions**: T-021 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add method to CLI:
+```python
+def handle_toggle_task(self) -> None:
+```
+
+Logic:
+1. Print "\n--- Toggle Task Completion ---"
+2. Get task_id: call get_int_input("Enter task ID: ")
+3. If task_id is None: return
+4. Call _manager.toggle_task(task_id)
+5. If success: call display_success(message)
+6. If failure: call display_error(message)
+
+**Expected Result**:
+- Prompts for task ID
+- Toggles completion status
+- Displays new status
+
+**Testing**:
+- Toggle incomplete → complete
+- Toggle complete → incomplete
+- Toggle non-existent task
+
+---
+
+### T-027: Implement CLI.display_goodbye()
+
+**Description**: Implement goodbye message display.
+
+**References**:
+- Specification: FR-8 (Application Lifecycle - Shutdown), User Journey 6
+- Plan: Component 4
+
+**Preconditions**: T-015 complete
+
+**Files to Modify**:
+- `src/cli.py`
+
+**Implementation Details**:
+
+Add method to CLI:
+```python
+def display_goodbye(self) -> None:
+```
+
+Print:
+```
+
+================================
+Thank you for using Todo App!
+All data will be lost on exit.
+Goodbye!
+================================
+```
+
+**Expected Result**:
+- Displays goodbye message
+- Informs user about data loss
+
+**Testing**:
+- Call method, verify output
+
+---
+
+### T-028: Create main.py with main loop
+
+**Description**: Create application entry point with command loop.
+
+**References**:
+- Specification: FR-7 (Main Menu / Command Loop), FR-8 (Application Lifecycle)
+- Plan: Component 5 (Main Application), Main Loop Flow
+
+**Preconditions**: T-027 complete (CLI fully implemented)
+
+**Files to Create**:
+- `src/main.py`
+
+**Implementation Details**:
+
+Create main.py with:
+
+```python
+# Task: T-028 - Create main.py with main loop
+
+from cli import CLI
+
+
+def main() -> None:
+    """Main application entry point."""
+    cli = CLI()
+    cli.display_welcome()
+
+    while True:
+        cli.display_menu()
+        choice = cli.get_menu_choice()
+
+        if choice == 1:
+            cli.handle_add_task()
+        elif choice == 2:
+            cli.handle_view_tasks()
+        elif choice == 3:
+            cli.handle_update_task()
+        elif choice == 4:
+            cli.handle_delete_task()
+        elif choice == 5:
+            cli.handle_toggle_task()
+        elif choice == 6:
+            cli.display_goodbye()
+            break
+
+
+if __name__ == "__main__":
+    main()
+```
+
+**Expected Result**:
+- Application starts with welcome message
+- Displays menu in loop
+- Routes to appropriate handler
+- Exits cleanly on choice 6
+
+**Testing**:
+- Run application
+- Test all menu choices
+- Verify loop continues after operations
+- Verify exit works
+
+---
+
+### T-029: Add application startup and shutdown
+
+**Description**: Ensure clean startup and shutdown behavior.
+
+**References**:
+- Specification: FR-8 (Application Lifecycle)
+- Plan: Component 5
+
+**Preconditions**: T-028 complete
+
+**Files to Modify**:
+- `src/main.py`
+
+**Implementation Details**:
+
+Verify main.py includes:
+1. Welcome message at start
+2. Goodbye message before exit
+3. Clean exit (no errors)
+
+Add exit(0) after break statement to ensure clean termination.
+
+**Expected Result**:
+- Application starts cleanly
+- Application exits cleanly
+- Exit code is 0
+
+**Testing**:
+- Start and immediately exit
+- Perform operations then exit
+- Verify no errors on exit
+
+---
+
+### T-030: Create src/__init__.py
+
+**Description**: Create package initialization file.
+
+**References**:
+- Plan: Project Structure
+
+**Preconditions**: None
+
+**Files to Create**:
+- `src/__init__.py`
+
+**Implementation Details**:
+
+Create empty `src/__init__.py` file with just a comment:
+```python
+# Task: T-030 - Create src/__init__.py
+# This file makes src a Python package
+```
+
+**Expected Result**:
+- src/ is a valid Python package
+
+**Testing**:
+- Verify file exists
+- No errors when importing from src
+
+---
+
+### T-031: Final integration testing
+
+**Description**: Comprehensive manual testing of all features.
+
+**References**:
+- Specification: All Acceptance Criteria
+- Plan: Manual Testing Checklist
+
+**Preconditions**: T-030 complete (all code complete)
+
+**Files to Modify**: None (testing only)
+
+**Testing Checklist**:
+
+**Happy Path**:
+- [ ] Add task with title only
+- [ ] Add task with title and description
+- [ ] View empty task list
+- [ ] View populated task list
+- [ ] Update task title
+- [ ] Update task description
+- [ ] Update both fields
+- [ ] Delete task
+- [ ] Toggle completion (incomplete → complete)
+- [ ] Toggle completion (complete → incomplete)
+- [ ] Exit application
+
+**Error Cases**:
+- [ ] Add task with empty title
+- [ ] Add task with title > 200 chars
+- [ ] Add task with description > 1000 chars
+- [ ] Update non-existent task
+- [ ] Delete non-existent task
+- [ ] Toggle non-existent task
+- [ ] Invalid menu choice
+- [ ] Non-numeric menu input
+- [ ] Non-numeric task ID
+
+**Edge Cases**:
+- [ ] Add task with exactly 200 char title
+- [ ] Add task with exactly 1000 char description
+- [ ] Update task with empty description (should work)
+- [ ] Multiple operations in sequence
+
+**Expected Result**:
+- All acceptance criteria from speckit.specify are satisfied
+- No crashes or unexpected behavior
+- All error messages are clear and helpful
+
+**If any test fails**:
+- STOP implementation
+- Document the issue
+- Determine if it's a code bug or spec issue
+- Fix or update spec accordingly
+
+---
+
+## TASK COMPLETION TRACKING
+
+### Phase A: Foundation ✓
+- [ ] T-001: Create Task model class
+- [ ] T-002: Create TaskStore class with storage structure
+- [ ] T-003: Implement TaskStore.add_task()
+- [ ] T-004: Implement TaskStore.get_task()
+- [ ] T-005: Implement TaskStore.get_all_tasks()
+- [ ] T-006: Implement TaskStore.update_task()
+- [ ] T-007: Implement TaskStore.delete_task()
+- [ ] T-008: Implement TaskStore.toggle_completion()
+
+### Phase B: Business Logic ✓
+- [ ] T-009: Create TaskManager class structure
+- [ ] T-010: Implement TaskManager.create_task()
+- [ ] T-011: Implement TaskManager.list_tasks()
+- [ ] T-012: Implement TaskManager.update_task()
+- [ ] T-013: Implement TaskManager.remove_task()
+- [ ] T-014: Implement TaskManager.toggle_task()
+
+### Phase C: Presentation ✓
+- [ ] T-015: Create CLI class structure
+- [ ] T-016: Implement CLI.display_welcome()
+- [ ] T-017: Implement CLI.display_menu()
+- [ ] T-018: Implement CLI.get_menu_choice()
+- [ ] T-019: Implement CLI.display_tasks()
+- [ ] T-020: Implement CLI.display_error() and display_success()
+- [ ] T-021: Implement CLI.get_input() and get_int_input()
+- [ ] T-022: Implement CLI.handle_add_task()
+- [ ] T-023: Implement CLI.handle_view_tasks()
+- [ ] T-024: Implement CLI.handle_update_task()
+- [ ] T-025: Implement CLI.handle_delete_task()
+- [ ] T-026: Implement CLI.handle_toggle_task()
+- [ ] T-027: Implement CLI.display_goodbye()
+
+### Phase D: Application Entry Point ✓
+- [ ] T-028: Create main.py with main loop
+- [ ] T-029: Add application startup and shutdown
+
+### Phase E: Project Setup ✓
+- [ ] T-030: Create src/__init__.py
+- [ ] T-031: Final integration testing
+
+---
+
+## VALIDATION CHECKLIST
+
+Before proceeding to IMPLEMENTATION, verify:
+- [ ] All tasks derive from specification and plan
+- [ ] Each task is atomic and testable
+- [ ] Task order is logical (dependencies first)
+- [ ] No task introduces new features
+- [ ] All acceptance criteria have corresponding tasks
+- [ ] All components from plan have tasks
+- [ ] Task IDs are sequential and unique
+- [ ] Expected results are clear and measurable
+
+---
+
+**Version**: 1.0
+**Phase**: I
+**Status**: READY FOR IMPLEMENTATION
+**Derived From**:
+- [speckit.constitution](speckit.constitution)
+- [speckit.specify](speckit.specify)
+- [speckit.plan](speckit.plan)
+
+**Total Tasks**: 31
+**Last Updated**: 2026-01-01
+
+---
+
+## NEXT STEP
+
+All specification work is complete. Ready to proceed to **STEP 5 — IMPLEMENT TASKS**.
+
+Implementation will begin with T-001 and proceed sequentially through T-031.

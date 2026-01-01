@@ -1,0 +1,237 @@
+# CONSTITUTION
+## Todo Evolution - Phase I
+
+### Document Purpose
+This constitution defines the immutable principles, constraints, and quality standards for Phase I of the Todo Evolution project. All specifications, plans, tasks, and implementations MUST align with this document.
+
+---
+
+## CORE PRINCIPLES
+
+### 1. Spec-Driven Development (SDD)
+- **ALL** code must be generated from explicitly defined tasks
+- **NO** manual coding is permitted until task breakdown is complete and approved
+- **NO** features may be implemented that are not explicitly specified
+- If requirements are unclear, STOP and update specification documents
+- Never invent, assume, or extrapolate features
+
+### 2. Phase Discipline
+- This project is **Phase I ONLY**
+- Phase I is strictly a console-based application
+- **NEVER** implement features from future phases
+- **NEVER** add "preparation" code for future phases
+- Stay within the defined scope at all times
+
+### 3. Simplicity First
+- Implement the simplest solution that satisfies requirements
+- Avoid over-engineering
+- Avoid premature optimization
+- Keep architecture minimal and readable
+- No unnecessary abstractions
+
+### 4. Explicit Over Implicit
+- All behavior must be explicitly specified
+- All tasks must be explicitly defined
+- All decisions must be documented
+- No assumptions without documentation
+
+---
+
+## TECHNICAL CONSTRAINTS
+
+### Hard Constraints (IMMUTABLE)
+These constraints **CANNOT** be violated under any circumstances:
+
+1. **Language & Version**
+   - Python 3.13 or higher ONLY
+   - Use standard library only (no external dependencies unless explicitly approved)
+
+2. **Interface**
+   - Console-based CLI ONLY
+   - Text input/output only
+   - No GUI
+   - No web interface
+   - No API endpoints
+
+3. **Storage**
+   - In-memory storage ONLY
+   - No databases (SQL, NoSQL, or otherwise)
+   - No file persistence
+   - No external storage systems
+   - Data exists only during runtime
+
+4. **User Model**
+   - Single user ONLY
+   - No authentication
+   - No authorization
+   - No user management
+
+5. **Scope Boundaries**
+   - Phase I features ONLY
+   - No AI integration
+   - No chatbot functionality
+   - No network operations
+   - No multi-threading (unless essential for core features)
+
+### Soft Constraints (PREFERRED)
+These constraints should be followed unless there's a documented reason to deviate:
+
+1. **Code Organization**
+   - Clear separation of concerns
+   - Logical module structure under `/src`
+   - Meaningful file and function names
+
+2. **Readability**
+   - Self-documenting code preferred
+   - Comments only where logic is non-obvious
+   - Consistent naming conventions
+
+3. **Error Handling**
+   - Graceful handling of user input errors
+   - Clear error messages
+   - No silent failures
+
+---
+
+## OUT OF SCOPE
+
+The following items are **EXPLICITLY FORBIDDEN** in Phase I:
+
+### Persistence & Storage
+- ❌ Databases (PostgreSQL, SQLite, MongoDB, etc.)
+- ❌ File storage (JSON, CSV, pickle, etc.)
+- ❌ Cloud storage
+- ❌ Caching systems (Redis, Memcached, etc.)
+
+### Interfaces
+- ❌ Web applications
+- ❌ REST APIs
+- ❌ GraphQL APIs
+- ❌ GUI applications
+- ❌ Mobile applications
+
+### Advanced Features
+- ❌ AI integration
+- ❌ Chatbot functionality
+- ❌ Natural language processing
+- ❌ Voice interaction
+- ❌ Notifications
+- ❌ Reminders
+- ❌ Scheduling
+- ❌ Priority levels (unless explicitly specified in Phase I)
+- ❌ Categories/tags (unless explicitly specified in Phase I)
+- ❌ Due dates (unless explicitly specified in Phase I)
+- ❌ Attachments
+- ❌ Collaboration features
+
+### Multi-User Features
+- ❌ User accounts
+- ❌ Authentication
+- ❌ Authorization
+- ❌ Sharing
+- ❌ Permissions
+
+### Integration & Networking
+- ❌ External API calls
+- ❌ Third-party integrations
+- ❌ Email functionality
+- ❌ Network operations
+
+---
+
+## QUALITY STANDARDS
+
+### Code Quality
+1. **Readability**
+   - Code must be clear and self-explanatory
+   - Use descriptive variable and function names
+   - Follow PEP 8 style guidelines
+
+2. **Task Traceability**
+   - Every code file MUST reference its Task ID in comments
+   - Format: `# Task: T-XXX - Description`
+   - Clear mapping between tasks and implementation
+
+3. **Correctness**
+   - Code must satisfy acceptance criteria exactly
+   - No partial implementations
+   - No placeholder code
+
+4. **Error Handling**
+   - Handle invalid user input gracefully
+   - Provide clear, actionable error messages
+   - No crashes from expected user errors
+
+### Process Quality
+1. **Specification Alignment**
+   - All plans must derive from specifications
+   - All tasks must derive from plans
+   - All code must derive from tasks
+
+2. **Documentation**
+   - Constitution defines WHY
+   - Specification defines WHAT
+   - Plan defines HOW
+   - Tasks define BREAKDOWN
+   - All must remain synchronized
+
+3. **Validation**
+   - Implementation must be validated against acceptance criteria
+   - Failures require spec updates, not code patches
+   - No deviation from approved specifications
+
+---
+
+## WORKFLOW ENFORCEMENT
+
+### Mandatory Sequence
+```
+CONSTITUTION → SPECIFICATION → PLAN → TASKS → IMPLEMENTATION → VALIDATION
+```
+
+### Gate Rules
+- **Gate 1**: Cannot create SPECIFICATION until CONSTITUTION is complete
+- **Gate 2**: Cannot create PLAN until SPECIFICATION is complete
+- **Gate 3**: Cannot create TASKS until PLAN is complete
+- **Gate 4**: Cannot write CODE until TASKS are complete and approved
+- **Gate 5**: Cannot close project until VALIDATION passes
+
+### Change Management
+- If implementation reveals spec issues: STOP coding
+- Update specification documents first
+- Re-derive affected tasks
+- Then resume implementation
+
+---
+
+## SUCCESS CRITERIA
+
+Phase I is complete when:
+1. ✅ All specification documents exist and are consistent
+2. ✅ All tasks are defined and traceable
+3. ✅ All tasks are implemented
+4. ✅ All acceptance criteria pass
+5. ✅ Code follows quality standards
+6. ✅ Documentation is complete (CLAUDE.md, README.md)
+7. ✅ No out-of-scope features exist in codebase
+
+---
+
+## AUTHORITY
+
+This constitution is the **SUPREME AUTHORITY** for Phase I development.
+
+In case of conflict:
+1. Constitution overrides all other documents
+2. Specification overrides plan and tasks
+3. Plan overrides tasks
+4. Tasks override implementation details
+
+Any deviation from this constitution requires explicit documentation and approval.
+
+---
+
+**Version**: 1.0
+**Phase**: I
+**Status**: ACTIVE
+**Last Updated**: 2026-01-01
